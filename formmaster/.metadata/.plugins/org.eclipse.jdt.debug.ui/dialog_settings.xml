@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<section name="Workbench">
+	<section name="org.eclipse.jdt.debug.ui.MAIN_METHOD_SELECTION_DIALOG">
+		<item key="ShowStatusLine" value="true"/>
+		<item key="History" value="&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;&#x0D;&#x0A;&lt;History&gt;&#x0D;&#x0A;&lt;historyRootNode&gt;&#x0D;&#x0A;&lt;infoNode&gt;=formmaster/C:\/Users\/hp\/.gradle\/caches\/modules-2\/files-2.1\/org.antlr\/antlr4-runtime\/4.13.0\/5a02e48521624faaf5ff4d99afc88b01686af655\/antlr4-runtime-4.13.0.jar&amp;lt;org.antlr.v4.runtime.atn(PredictionMode$AltAndContextMap.class[AltAndContextMap&lt;/infoNode&gt;&#x0D;&#x0A;&lt;infoNode&gt;=CURD/C:\/Program Files\/Apache Software Foundation\/Tomcat 10.1\/lib\/catalina.jar&amp;lt;org.apache.catalina.startup(Tomcat.class[Tomcat&lt;/infoNode&gt;&#x0D;&#x0A;&lt;infoNode&gt;=CURD/src\/main\/java&amp;lt;Student.CURD{App.java[App&lt;/infoNode&gt;&#x0D;&#x0A;&lt;infoNode&gt;=StudentCURD/C:\/Users\/hp\/.m2\/repository\/junit\/junit\/3.8.1\/junit-3.8.1.jar&amp;lt;junit.textui(TestRunner.class[TestRunner&lt;/infoNode&gt;&#x0D;&#x0A;&lt;infoNode&gt;=SprintSecurity/C:\/Users\/hp\/.m2\/repository\/org\/apache\/tomcat\/embed\/tomcat-embed-core\/10.1.55\/tomcat-embed-core-10.1.55.jar&amp;lt;org.apache.catalina.realm(AuthenticatedUserRealm.class[AuthenticatedUserRealm&lt;/infoNode&gt;&#x0D;&#x0A;&lt;infoNode&gt;=SpringSecuriry/C:\/Users\/hp\/.m2\/repository\/junit\/junit\/3.8.1\/junit-3.8.1.jar=/maven.pomderived=/true=/=/test=/true=/=/org.eclipse.jst.component.nondependency=/=/=/maven.groupId=/junit=/=/maven.artifactId=/junit=/=/maven.version=/3.8.1=/=/maven.scope=/test=/=/maven.pomderived=/true=/=/org.eclipse.jst.component.dependency=/\/WEB-INF\/lib=/&amp;lt;junit.textui(TestRunner.class[TestRunner&lt;/infoNode&gt;&#x0D;&#x0A;&lt;/historyRootNode&gt;&#x0D;&#x0A;&lt;/History&gt;"/>
+		<section name="DialogBoundsSettings">
+			<item key="DIALOG_HEIGHT" value="500"/>
+			<item key="DIALOG_WIDTH" value="600"/>
+			<item key="DIALOG_X_ORIGIN" value="391"/>
+			<item key="DIALOG_Y_ORIGIN" value="44"/>
+			<item key="DIALOG_FONT_NAME" value="1|Segoe UI|9.0|0|WINDOWS|1|-12|0|0|0|400|0|0|0|1|0|0|0|0|Segoe UI"/>
+		</section>
+	</section>
+</section>

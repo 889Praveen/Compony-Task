@@ -1,0 +1,38 @@
+package com.efive.formmaster.formmaster.restcontroller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.efive.formmaster.formmaster.dto.FormMasterDto;
+import com.efive.formmaster.formmaster.service.Form_MasterService;
+
+@RestController
+@RequestMapping("/api")
+public class Form_MasterRestController
+{
+	@Autowired
+	private Form_MasterService service;
+	
+	
+	@PostMapping("/FormMasterAdd")
+	public ResponseEntity<String> CreateFromAdd(@RequestBody FormMasterDto dto)
+	{
+	
+	  String msg=service.Add(dto);
+	System.out.println(":::::::::::::::::::::::::::::::::::::::::::::::::RestController::::::::::::::::::::::::::::::::::::::::::"+msg);
+	  if(msg.equalsIgnoreCase("Seccess"))
+	  {
+		  return ResponseEntity.status(HttpStatus.CREATED).body(msg);
+	  }
+	  else
+	  {
+		  return ResponseEntity.badRequest().body(msg);
+	  }
+	}
+	
+}

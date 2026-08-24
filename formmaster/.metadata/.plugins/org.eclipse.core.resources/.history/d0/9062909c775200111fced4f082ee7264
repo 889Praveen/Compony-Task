@@ -1,0 +1,216 @@
+package com.efive.formmaster.formmaster.service;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalDate;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.efive.formmaster.formmaster.dto.MasterUserDto;
+import com.efive.formmaster.formmaster.repository.MasterUsersRepository;
+
+@Service
+public class MasterUsersService {
+
+	@Autowired
+	private JavaMailSender mailSender;
+	@Autowired
+	private MasterUsersRepository repo;
+	String Errormsg;
+
+	@Transactional
+	public String addUser(MasterUserDto dto) {
+		System.out.println("::::::::::::::::::::::::::::::::::::::::::::::::::::" + dto.getValid_from());
+		if (repo.existsByEmail(dto.getEmail().trim())) {
+			return "Email already exists";
+		} else if (validetion(dto)) {
+			int result = repo.insertUser(dto.getActive(), dto.getRole_id(), dto.getValid_from(), dto.getValid_to(),
+					dto.getContact_no().trim(), dto.getEmail().trim(), dto.getFirst_name().trim(),
+					dto.getGender().trim(), dto.getLast_name().trim(), dto.getPassword(), dto.getImages());
+
+			if (result > 0) {
+				return "Success";
+			} else {
+				return "Fail";
+			}
+		}
+		return Errormsg;
+	}
+
+	public void sendPassword(MasterUserDto dto, String password) {
+		try {
+			SimpleMailMessage message = new SimpleMailMessage();
+			message.setTo(dto.getEmail());
+			message.setSubject("Your Login Credentials");
+			message.setText("Hello " + dto.getFirst_name() + " " + dto.getLast_name() + " ,\n\n"
+					+ "Your account has been created.\n" + "Email: " + dto.getEmail() + "\n" + "Password: " + password);
+			mailSender.send(message);
+		} catch (Exception e) {
+			System.out.println("Invalide Email !");
+		}
+	}
+
+	@Transactional
+	public String editUserService(MasterUserDto dto) {
+		if (validetion(dto)) {
+			String fileName = saveImage(dto.getImages());
+			dto.setImages(fileName);
+			int msg = repo.edituser(dto.getId(), dto.getActive(), dto.getRole_id(), dto.getValid_from(),
+					dto.getValid_to(), dto.getContact_no().trim(), dto.getEmail().trim(), dto.getFirst_name().trim(),
+					dto.getGender(), dto.getLast_name().trim(), dto.getPassword(), dto.getImages());
+			if (msg > 0) {
+				return "Success";
+			} else {
+				return "Fail";
+			}
+		}
+		return Errormsg;
+	}
+
+	public String DeleteUserService(int id) {
+
+		int result = repo.deleteuserRepo(id);
+
+		if (result > 0) {
+			return "Success";
+		} else {
+			return "Fail";
+		}
+	}
+
+	public List<Map<String, Object>> showUsers() {
+		return repo.getUsers();
+	}
+
+	public ResponseEntity<?> SearchUsersService(MasterUserDto dto) {
+		List<Map<String, Object>> list = repo.SearchUsers(dto.getFirst_name(), dto.getRole_id());
+		return ResponseEntity.ok(list);
+	}
+
+	public boolean validetion(MasterUserDto dto) {
+		/*
+		 * if(dto.getImages()==null || dto.getImages()=="") {
+		 * Errormsg="Image required !"; return false; }
+		 */
+
+		if (dto.getFirst_name() == null || dto.getFirst_name().trim().isEmpty()) {
+			Errormsg = "First name is required";
+			return false;
+		}
+		if (!dto.getFirst_name().matches("[A-Za-z ]+")) {
+			Errormsg = "First name must contain only letters";
+			return false;
+		}
+		if (dto.getFirst_name().length() < 3) {
+			Errormsg = "Please enter a first name that is at least 3 characters long (maximum 64) !";
+			return false;
+		}
+		if (dto.getLast_name() == null || dto.getLast_name().trim().isEmpty()) {
+			Errormsg = "Last name is required";
+			return false;
+		}
+		if (!dto.getLast_name().matches("[A-Za-z ]+")) {
+			Errormsg = "last name must contain only letters";
+			return false;
+		}
+		if (dto.getLast_name().trim().length() < 3) {
+			Errormsg = "Please enter a last name that is at least 3 characters long (maximum 64) !";
+			return false;
+		}
+		if (dto.getEmail() == null || dto.getEmail().trim().isEmpty()) {
+			Errormsg = "Email is required";
+			return false;
+		}
+		if (!dto.getEmail().matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+			Errormsg = "Invalid email format";
+			return false;
+		}
+		if (dto.getContact_no() == null || dto.getContact_no().trim().isEmpty()) {
+			Errormsg = "Contact number is required";
+			return false;
+		}
+		if (!dto.getContact_no().matches("\\d{10}")) {
+			Errormsg = "Contact number must be 10 digits";
+			return false;
+		}
+		if (dto.getGender() == null || dto.getGender().trim().isEmpty()) {
+			Errormsg = "Gender is required";
+			return false;
+		}
+		if (dto.getValid_from() == null || dto.getValid_from().isEmpty() || dto.getValid_to() == null
+				|| dto.getValid_to().isEmpty()) {
+			Errormsg = "Valid From and Valid To required";
+			return false;
+		}
+
+		String from = dto.getValid_from();
+		String to = dto.getValid_to();
+
+		String[] fromParts = from.split("/");
+		String[] toParts = to.split("/");
+
+		LocalDate fromDate = LocalDate.of(Integer.parseInt(fromParts[2]), Integer.parseInt(fromParts[1]),
+				Integer.parseInt(fromParts[0]));
+
+		LocalDate toDate = LocalDate.of(Integer.parseInt(toParts[2]), Integer.parseInt(toParts[1]),
+				Integer.parseInt(toParts[0]));
+
+		if (!fromDate.isBefore(toDate)) {
+			Errormsg = "Valid From must be less than Valid To";
+			return false;
+		}
+
+		if (dto.getRole_id() <= 0) {
+			Errormsg = "Role is required";
+			return false;
+		}
+		return true;
+	}
+
+	public String saveImage(String base64Image) {
+		try {
+			if (base64Image == null || base64Image.isEmpty()) {
+				return "";
+			}
+			if (base64Image.startsWith("existing:")) {
+				return base64Image.replace("existing:", "");
+			}
+
+			String[] parts = base64Image.split(",", 2);
+			String metaPart = parts[0];
+			String dataPart = parts[1];
+
+			String ext = metaPart.split("/")[1].split(";")[0];
+			String fileName = UUID.randomUUID().toString() + "." + ext;
+
+			byte[] imageBytes = Base64.getDecoder().decode(dataPart);
+
+			String uploadDir = System.getProperty("user.dir") + "/src/main/resources/static/images/";
+			Path path = Paths.get(uploadDir + fileName);
+			Files.createDirectories(path.getParent());
+			Files.write(path, imageBytes);
+
+			return fileName;
+
+		} catch (Exception e) {
+
+			return "";
+		}
+	}
+
+	public void removeImageServise(int id, MasterUserDto dto) {
+
+		repo.removeimageRepo(id);
+	}
+
+}

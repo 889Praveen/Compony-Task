@@ -1,0 +1,87 @@
+package com.efive.formmaster.formmaster.service;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.efive.formmaster.formmaster.dto.FormMasterDto;
+import com.efive.formmaster.formmaster.repository.Form_MasterRepository;
+
+@Service
+public class Form_MasterService {
+	@Autowired
+	private Form_MasterRepository repo;
+	String ErrorMsg = "";
+
+	public String Add(FormMasterDto dto) {
+		if (validetion(dto)) {
+			int Result = repo.InsertForm(dto.getForm_no(), dto.getTitle_text_english(), dto.getAlias_name(),
+					dto.getActive(), dto.getModule_id(), dto.getCharacteristic_id(), dto.getSub_characteristic_id(),
+					dto.getRecurrence(), dto.getStart_month(), dto.getCompliance_period(), dto.getEffective_date(),
+					dto.getText_english());
+
+			if (Result == 1) {
+				return "Seccess";
+			} else {
+				return "Fail";
+			}
+		} else {
+			return ErrorMsg;
+		}
+
+	}
+
+	public boolean validetion(FormMasterDto dto) {
+		if (dto.getForm_no().trim() == null) {
+			ErrorMsg = "Form No required !";
+			return false;
+		}
+		if (dto.getTitle_text_english().trim() == null || dto.getTitle_text_english().trim().isEmpty()) {
+			ErrorMsg = "Title Text required !";
+			return false;
+		}
+		if (dto.getTitle_text_english().trim().length() < 3 || dto.getTitle_text_english().trim().length() > 100) {
+			ErrorMsg = "Title Text English must be between 3 and 100 characters!";
+			return false;
+		}
+		String titlePattern = "^[A-Za-z ]+$";
+		if (!dto.getTitle_text_english().trim().matches(titlePattern)) {
+			ErrorMsg = "Only letters are allowed!";
+			return false;
+		}
+        if(dto.getAlias_name().trim()==null || dto.getAlias_name().trim().isEmpty())
+        {
+        	ErrorMsg= "Alias Name required !";
+        	return false;
+        }
+       if (dto.getAlias_name().trim().length() < 3 || dto.getAlias_name().trim().length() > 50) {
+         ErrorMsg = "Alias Name must be between 3 and 50 characters !";
+         return false;
+       }
+      String aliasPattern = "^[A-Za-z ]+$";
+     if (!dto.getAlias_name().trim().matches(aliasPattern)) {
+         ErrorMsg = "Only letters are allowed in Alias Name !";
+         return false;
+     }
+     if ( dto.getModule_id() <= 0) {
+    	    ErrorMsg = "Please Select Module !";
+    	    return false;
+    	}
+     if(dto.getCharacteristic_id() <= 0)
+     {
+    	 ErrorMsg="Please Select Characteristic !";
+    	 return false;
+     }
+     if(dto.getSub_characteristic_id() <= 0)
+     {
+    	 ErrorMsg="Please Select SubCharacteristic !";
+         return false;	 
+     }
+     if(dto.getRecurrence()==null || dto.getRecurrence().trim().isEmpty())
+     {
+    	 ErrorMsg="Please Select Recurrence !";
+    	 return false;
+     }
+		return true;
+	}
+
+}

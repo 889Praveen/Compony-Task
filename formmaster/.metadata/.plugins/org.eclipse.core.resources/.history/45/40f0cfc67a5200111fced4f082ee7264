@@ -1,0 +1,58 @@
+
+
+let formNo = $('#form-in').val();
+let titleText = $('#Title-text').val();
+let aliasName = $('#Alias-name').val();
+let active = $('#active').is(':checked');
+
+let module = $('.selectpicker').eq(0).val();
+let characteristic = $('.selectpicker').eq(1).val();
+let subCharacteristic = $('.selectpicker').eq(2).val();
+let recurrence = $('.selectpicker').eq(3).val();
+let startMonth = $('.selectpicker').eq(4).val();
+
+let compliancePeriod = $('input[placeholder="In Months"]').val();
+let effectiveDate = $('#date_from').val();
+let description = $('textarea.textareasize').eq(0).val();
+
+$(document).on('click', '.save_port_details', function() {
+	data = {
+        form_no: $('#form-in').val(),
+		title_text_english: $('#Title-text').val(),
+		alias_name: $('#Alias-name').val(),
+		active: $('#active').is(':checked')?1:0,
+		module_id: $('.selectpicker').eq(0).val(),
+		characteristic_id: $('.selectpicker').eq(1).val(),
+		sub_characteristic_id: $('.selectpicker').eq(2).val(),
+		recurrence: $('.selectpicker').eq(3).val(),
+		start_month: $('.selectpicker').eq(4).val(),
+		compliance_period: $('input[placeholder="In Months"]').val(),
+		effective_date: $('#date_from').val(),
+		text_english: $('textarea.textareasize').eq(0).val()
+	};
+	
+	
+	fetch("/api/FormMasterAdd",{
+		method:"POST",
+		headers:{"Content-Type":"application/json"},
+		body:JSON.stringify(data)
+	})
+	
+	.then(Response=>{
+		if(Response.status==201)
+			{
+				alert("Seccessfully..!");
+			}
+		else if(Response.status==400){
+			alert("Save Fail ..!")
+		}	
+		else{
+			alert("Error..!")
+		}})
+	.catch(res=>{
+		alert("Catch Block Excute..!");
+	})
+	
+	
+})
+

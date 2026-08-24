@@ -1,0 +1,68 @@
+package com.efive.formmaster.formmaster.service;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.efive.formmaster.formmaster.dto.FormMasterDto;
+import com.efive.formmaster.formmaster.repository.Form_MasterRepository;
+
+@Service
+public class Form_MasterService
+{
+	@Autowired
+   private Form_MasterRepository repo;
+	String ErrorMsg="";
+	public String Add(FormMasterDto dto) {
+if(validetion(dto)) {
+		 int Result = repo.InsertForm(dto.getForm_no(), dto.getTitle_text_english(), dto.getAlias_name(),
+				dto.getActive(), dto.getModule_id(), dto.getCharacteristic_id(), dto.getSub_characteristic_id(),
+				dto.getRecurrence(), dto.getStart_month(), dto.getCompliance_period(), dto.getEffective_date(),
+				dto.getText_english());
+		
+		if(Result==1)
+		{
+			return "Seccess";
+		}
+		else
+		{
+			return "Fail";
+		}
+}else
+{
+	return ErrorMsg;
+}
+
+	}
+
+	public boolean validetion(FormMasterDto dto)
+	{
+		if(dto.getForm_no()==null)
+		{
+			ErrorMsg="Form No required !";
+		   return false;
+		}
+		if(dto.getTitle_text_english()==null || dto.getTitle_text_english().isEmpty())
+		{
+			ErrorMsg="Title Text required !";
+			return false;
+		}
+		
+		if (dto.getTitle_text_english().length() < 3 ||
+			    dto.getTitle_text_english().length() > 100) {
+
+			    ErrorMsg = "Title Text English must be between 3 and 100 characters!";
+			    return false;
+			}
+
+			String titlePattern = "^[A-Za-z0-9 ._-]+$";
+
+			if (!dto.getTitle_text_english().matches(titlePattern)) {
+
+			    ErrorMsg = "Only letters, numbers are allowed!";
+			    return false;
+			}
+		
+		return true;
+	}
+	
+}

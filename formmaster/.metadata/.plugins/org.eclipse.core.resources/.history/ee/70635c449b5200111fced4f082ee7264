@@ -1,0 +1,50 @@
+package com.efive.formmaster.formmaster.repository;
+
+
+
+import java.util.Date;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import com.efive.formmaster.formmaster.entity.Form_Master;
+
+import jakarta.transaction.Transactional;
+
+@Repository
+public interface Form_MasterRepository extends JpaRepository<Form_Master, Integer> {
+	@Modifying
+	@Transactional
+	@Query(value = """
+			INSERT INTO form_master(form_no, title_text_english, alias_name, active, module_id, characteristic_id,
+			 sub_characteristic_id, recurrence, start_month, compliance_period, effective_date, text_english)
+			  VALUES( :form_no, :title_text_english, :alias_name, :active, :module_id, :characteristic_id,
+			  :sub_characteristic_id, :recurrence, :start_month, :compliance_period, :effective_date, :text_english);
+			""", nativeQuery = true)
+	int InsertForm(@Param("form_no") String form_no, @Param("title_text_english") String title_text_english,
+			@Param("alias_name") String alias_name, @Param("active") int active, @Param("module_id") int module_id,
+			@Param("characteristic_id") int characteristic_id,
+			@Param("sub_characteristic_id") int sub_characteristic_id, @Param("recurrence") String recurrence,
+			@Param("start_month") String start_month, @Param("compliance_period") int compliance_period,
+			@Param("effective_date") Date effective_date, @Param("text_english") String text_english);
+
+	@Query(value = "SELECT LAST_INSERT_ID()", nativeQuery = true)
+    Long getLastInsertedId();
+
+
+    @Modifying
+    @Transactional
+    @Query(value = """
+        UPDATE form_master
+        SET form_no = :form_no
+        WHERE id = :id
+        """, nativeQuery = true)
+    int updateFormNo(
+            @Param("id") Long id,
+            @Param("form_no") String form_no
+    );
+
+}
