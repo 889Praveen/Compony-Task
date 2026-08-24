@@ -1,0 +1,87 @@
+package com.bulk.BulkUpload.Service.Imp;
+
+
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.bulk.BulkUpload.Service.ExcelUploadService;
+
+
+@Service
+public class ExcelUploadServiceImpl implements ExcelUploadService {
+
+
+
+    @Override
+    public String uploadExcel(MultipartFile file) {
+
+
+
+        if(file == null || file.isEmpty()){
+
+            throw new RuntimeException("Please select Excel file");
+
+        }
+
+
+
+        String fileName = file.getOriginalFilename();
+
+
+
+        if(fileName == null ||
+                (!fileName.endsWith(".xlsx") &&
+                 !fileName.endsWith(".xls"))){
+
+
+            throw new RuntimeException(
+                    "Only Excel file allowed"
+            );
+
+        }
+
+
+
+        try{
+
+
+            /*
+             * Excel read logic here
+             *
+             * Apache POI:
+             *
+             * Workbook workbook =
+             * WorkbookFactory.create(file.getInputStream());
+             *
+             */
+
+
+
+            System.out.println(
+                    "Uploaded File : " + fileName
+            );
+
+
+
+            return "Excel uploaded successfully";
+
+
+
+        }
+        catch(Exception e){
+
+
+            throw new RuntimeException(
+                    "Excel processing failed : "
+                    + e.getMessage()
+            );
+
+
+        }
+
+
+    }
+
+
+
+}

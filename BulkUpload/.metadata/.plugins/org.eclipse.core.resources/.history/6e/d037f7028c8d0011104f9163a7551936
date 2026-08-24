@@ -1,0 +1,5 @@
+package com.bulk.BulkUpload.DTO;
+
+public class EmployeeDTO {
+	
+}

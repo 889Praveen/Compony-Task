@@ -1,0 +1,7 @@
+
+
+
+
+$("documennt").on('click','.excelFileBulk', function(){
+	alert();
+})

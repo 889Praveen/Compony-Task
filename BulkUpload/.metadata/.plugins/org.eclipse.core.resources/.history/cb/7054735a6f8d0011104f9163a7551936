@@ -1,0 +1,106 @@
+alert();
+document.addEventListener("DOMContentLoaded", function () {
+
+    document.getElementById("uploadBtn").addEventListener("click", uploadExcel);
+
+});
+
+function uploadExcel() {
+
+    let file = document.getElementById("excelFile").files[0];
+
+    // Validation
+    if (!file) {
+        toastr.error("Please select an Excel file.");
+        return;
+    }
+
+    let extension = file.name.split(".").pop().toLowerCase();
+
+    if (extension !== "xlsx" && extension !== "xls") {
+        toastr.error("Only Excel (.xlsx, .xls) files are allowed.");
+        return;
+    }
+
+    let maxSize = 10 * 1024 * 1024; // 10 MB
+
+    if (file.size > maxSize) {
+        toastr.error("Maximum file size is 10 MB.");
+        return;
+    }
+
+    let formData = new FormData();
+    formData.append("file", file);
+
+    document.querySelector(".loader").style.display = "block";
+
+    fetch("/excel/upload", {
+        method: "POST",
+        body: formData
+    })
+    .then(function (response) {
+
+        document.querySelector(".loader").style.display = "none";
+
+        if (!response.ok) {
+            throw new Error("Server Error");
+        }
+
+        return response.json();
+
+    })
+    .then(function (res) {
+
+        document.querySelector(".summary-box").style.display = "block";
+
+        document.getElementById("totalRecords").innerHTML = res.totalCount;
+        document.getElementById("successRecords").innerHTML = res.successCount;
+        document.getElementById("failedRecords").innerHTML = res.failedCount;
+
+        if (res.failedCount === 0) {
+
+            toastr.success("Excel imported successfully.");
+
+            document.getElementById("errorCard").style.display = "none";
+
+            return;
+        }
+
+        toastr.warning(
+            res.successCount +
+            " records imported, " +
+            res.failedCount +
+            " failed."
+        );
+
+        let tbody = document.getElementById("errorBody");
+
+        tbody.innerHTML = "";
+
+        res.errors.forEach(function (e) {
+
+            tbody.innerHTML +=
+                "<tr>" +
+                "<td>" + e.row + "</td>" +
+                "<td>" + e.column + "</td>" +
+                "<td>" + e.field + "</td>" +
+                "<td>" + (e.value || "") + "</td>" +
+                "<td class='text-danger'>" + e.message + "</td>" +
+                "</tr>";
+
+        });
+
+        document.getElementById("errorCard").style.display = "block";
+
+    })
+    .catch(function (error) {
+
+        document.querySelector(".loader").style.display = "none";
+
+        console.error(error);
+
+        toastr.error("Upload failed.");
+
+    });
+
+}

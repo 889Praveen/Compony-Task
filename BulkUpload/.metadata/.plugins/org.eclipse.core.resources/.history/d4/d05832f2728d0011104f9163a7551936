@@ -1,0 +1,9 @@
+
+
+
+$(document).on('click', '.uploadButton', function(){
+
+		let fileInput = document.querySelector(".excelFileBulk");
+    	let file = fileInput.files[0];
+	    
+})

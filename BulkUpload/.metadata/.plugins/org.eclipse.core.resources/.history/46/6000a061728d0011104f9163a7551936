@@ -1,0 +1,6 @@
+
+
+
+$(document).on('click', '.uploadButton', function(){
+	$(".excelFileBulk").val();	
+})

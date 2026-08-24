@@ -1,0 +1,78 @@
+package com.bulk.BulkUpload.RestController;
+// Folder where this controller lives.
+
+import org.springframework.beans.factory.annotation.Autowired;
+// @Autowired lets Spring hand us a ready-made ExcelUploadService object.
+// We don't write "new ExcelUploadServiceImpl()" ourselves — Spring does it.
+
+import org.springframework.http.HttpStatus;
+// Lets us set specific HTTP status codes, like 200 (OK) or 400 (Bad Request).
+
+import org.springframework.http.ResponseEntity;
+// ResponseEntity wraps BOTH the response body (message) AND the status code together.
+// Example: ResponseEntity.ok("done") sends back status 200 with body "done".
+
+import org.springframework.web.bind.annotation.PostMapping;
+// Marks this method as handling HTTP POST requests (used for file uploads).
+
+import org.springframework.web.bind.annotation.RequestMapping;
+// Sets the base URL path for ALL methods in this class.
+
+import org.springframework.web.bind.annotation.RequestParam;
+// Pulls a value out of the incoming request. Here it grabs the uploaded file.
+
+import org.springframework.web.bind.annotation.RestController;
+// Marks this whole class as a REST API controller (returns JSON/plain text, not HTML pages).
+
+import org.springframework.web.multipart.MultipartFile;
+// Represents the uploaded file itself (the .xlsx file from the browser).
+
+import com.bulk.BulkUpload.Service.ExcelUploadService;
+// The service interface that actually does the validation + saving work.
+
+@RestController
+// Tells Spring: "this class handles web requests and returns data directly (not a view/page)."
+
+@RequestMapping("/excel")
+// Every endpoint in this class starts with /excel.
+// Example: the method below becomes reachable at POST /excel/upload
+public class ExcelUploadRestController {
+
+    @Autowired
+    // Spring automatically injects a working ExcelUploadService here.
+    // This is what was MISSING before — without this, the controller had
+    // no way to actually call your validation/save logic.
+    private ExcelUploadService excelUploadService;
+
+    @PostMapping("/upload")
+    // This method runs when someone sends a POST request to /excel/upload
+    // (this matches the "url":"/excel/upload" in your jQuery AJAX call).
+    public ResponseEntity<?> uploadExcel(@RequestParam("file") MultipartFile file) {
+        // @RequestParam("file") means: look for a form field named "file" in the request.
+        // Example: this matches formData.append("file", file) in your JavaScript.
+
+        try {
+            // STEP 1: Actually call the service. This is where validation AND
+            // saving to the database happens (uploadExcel() in ExcelUploadServiceImpl).
+            String result = excelUploadService.uploadExcel(file);
+            // Example: result = "5 row(s) uploaded successfully"
+
+            // STEP 2: If we reach this line, everything succeeded (no exception thrown).
+            // Return HTTP 200 (OK) with the success message as the body.
+            return ResponseEntity.ok(result);
+            // Example response sent to browser: 200 OK, body: "5 row(s) uploaded successfully"
+
+        } catch (RuntimeException e) {
+            // STEP 3: If validateFile() or validateRow() found problems, uploadExcel()
+            // throws a RuntimeException with a message describing what went wrong.
+            // Example message: "Row 2 : Name is required; Row 3 : Age must be between 18 and 60"
+
+            // Return HTTP 400 (Bad Request) — tells the browser "this failed because of bad input,
+            // not because the server crashed."
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(e.getMessage());
+            // Example response sent to browser: 400 Bad Request, body: "Row 2 : Name is required"
+        }
+    }
+}

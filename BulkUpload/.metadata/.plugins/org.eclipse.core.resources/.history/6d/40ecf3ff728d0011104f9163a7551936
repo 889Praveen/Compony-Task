@@ -1,0 +1,16 @@
+
+
+
+$(document).on('click', '.uploadButton', function(){
+
+	let fileInput = $(".excelFileBulk")[0];
+
+	        // Check if file is selected
+	        if (!fileInput.files || fileInput.files.length === 0) {
+	            toastr.error("Please select an Excel file.");
+	            return;
+	        }
+
+	        // Get selected file
+	        let file = fileInput.files[0];
+})

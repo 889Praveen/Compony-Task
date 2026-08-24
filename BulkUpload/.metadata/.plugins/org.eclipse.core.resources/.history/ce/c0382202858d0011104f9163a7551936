@@ -1,0 +1,26 @@
+
+
+
+$(document).on('click', '.uploadButton', function(){
+
+	let fileInput = $(".excelFileBulk")[0];
+
+	        if (!fileInput.files || fileInput.files.length === 0) {
+	            toastr.error("Please select an Excel file.");
+	            return;
+	        }
+
+	        let file = fileInput.files[0];
+			
+			
+			$.ajax({
+			    url: "/excel/upload",
+			    type: "POST",
+			    data: file
+			});
+			
+})
+
+$(document).on('click','.uploadFileRemove', function(){
+	$(".excelFileBulk").val("");
+})

@@ -1,0 +1,298 @@
+package com.bulk.BulkUpload.Service.Imp;
+// Folder where this file lives (note: "Imp" = implementation).
+
+import java.io.InputStream;
+// Used to read the raw bytes of the uploaded Excel file.
+
+import java.util.ArrayList;
+import java.util.List;
+// Used to store lists of errors and lists of valid Employee objects.
+
+import org.springframework.beans.factory.annotation.Autowired;
+// @Autowired lets Spring automatically give us a ready-to-use EmployeeRepository object.
+// We don't need to write "new EmployeeRepository()" ourselves.
+
+import org.springframework.stereotype.Service;
+// @Service marks this class as a "business logic" class that Spring manages.
+
+import org.springframework.web.multipart.MultipartFile;
+// This represents the uploaded file coming from the browser (like the .xlsx file).
+
+import com.bulk.BulkUpload.Entity.Employee;
+// The Employee entity/table class we made earlier.
+
+import com.bulk.BulkUpload.Repository.EmployeeRepository;
+// The repository that knows how to save Employee objects into MySQL.
+
+import com.bulk.BulkUpload.Service.ExcelUploadService;
+// The interface this class implements (defines what uploadExcel() must look like).
+
+import org.apache.poi.ss.usermodel.Cell;      // Represents ONE cell in Excel, like B2
+import org.apache.poi.ss.usermodel.CellType;  // Tells us if a cell holds text, a number, etc.
+import org.apache.poi.ss.usermodel.Row;       // Represents ONE row in Excel, like row 2
+import org.apache.poi.ss.usermodel.Sheet;     // Represents ONE sheet/tab in the Excel file
+import org.apache.poi.ss.usermodel.Workbook;  // Represents the WHOLE Excel file
+import org.apache.poi.ss.usermodel.WorkbookFactory;
+// WorkbookFactory.create(...) opens an Excel file and gives us a Workbook object to read from.
+
+@Service
+// Tells Spring: "create one instance of this class and manage it for me."
+public class ExcelUploadServiceImpl implements ExcelUploadService {
+
+    @Autowired
+    // Spring automatically injects (fills in) this field with a working EmployeeRepository.
+    // Example: it's like Spring saying "here, use this remote control, don't build your own."
+    private EmployeeRepository employeeRepository;
+
+    @Override
+    // Means: "this method fulfills the contract defined in the ExcelUploadService interface."
+    public String uploadExcel(MultipartFile file) {
+
+        // STEP 1: Basic file checks (empty? correct extension? too big?)
+        validateFile(file);
+
+        // This list will hold every validation error message found, across ALL rows.
+        // Example: ["Row 2 : Name is required", "Row 3 : Age must be between 18 and 60"]
+        List<String> allErrors = new ArrayList<>();
+
+        // This list will hold Employee objects that PASSED validation and are ready to save.
+        List<Employee> validEmployees = new ArrayList<>();
+
+        // try-with-resources: automatically closes "is" and "workbook" when done, even on error.
+        try (InputStream is = file.getInputStream();
+                Workbook workbook = WorkbookFactory.create(is)) {
+
+            // Get the FIRST sheet/tab in the Excel file (index 0 = first sheet).
+            Sheet sheet = workbook.getSheetAt(0);
+
+            // Loop through every row in the sheet.
+            // i = 0 is the header row (Name, Age, Mobile...), so we START at i = 1.
+            // sheet.getLastRowNum() gives the index of the LAST row with data.
+            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+
+                Row row = sheet.getRow(i);
+                if (row == null) continue;
+                // If the row is completely blank (Excel sometimes has gaps), skip it.
+
+                // Read each column's value from this row.
+                // Column 0 = A, Column 1 = B, Column 2 = C, and so on.
+                String name    = getString(row, 0);   // Example: "John Doe"
+                Integer age    = getInteger(row, 1);   // Example: 25
+                String mobile  = getString(row, 2);    // Example: "9876543210"
+                String email   = getString(row, 3);    // Example: "john@example.com"
+                String gender  = getString(row, 4);    // Example: "Male"
+                String city    = getString(row, 5);    // Example: "Ahmedabad"
+                Double salary  = getDouble(row, 6);     // Example: 45000.0
+
+                // The Excel row number as a human sees it (row 0 in code = row 2 in Excel,
+                // because row 0 is the header and Excel rows start counting from 1).
+                int excelRowNumber = i + 1;
+
+                // STEP 2: Validate this row's data (Name, Age, Mobile, Email, Gender, City, Salary).
+                List<String> rowErrors = validateRow(name, age, mobile, email,
+                        gender, city, salary, excelRowNumber);
+
+                if (rowErrors.isEmpty()) {
+                    // No errors -> this row is good, turn it into an Employee object
+                    // and add it to our "ready to save" list.
+                    validEmployees.add(new Employee(name, age, mobile, email, gender, city, salary));
+                } else {
+                    // Errors found -> add them to the master error list instead of saving.
+                    allErrors.addAll(rowErrors);
+                }
+            }
+
+        } catch (Exception e) {
+            // If ANYTHING goes wrong while reading the file (corrupt file, wrong format, etc.)
+            // stop everything and throw a clear error message.
+            throw new RuntimeException("Unable to read Excel file: " + e.getMessage());
+        }
+
+        // STEP 3: If ANY row had errors, don't save ANYTHING — reject the whole file.
+        // Example: allErrors = ["Row 2 : Name is required"] -> throws an error, nothing is saved.
+        if (!allErrors.isEmpty()) {
+            throw new RuntimeException(String.join("; ", allErrors));
+        }
+
+        // STEP 4: All rows passed validation -> save them all to the database in one go.
+        // This is the line that ACTUALLY writes to MySQL.
+        // Example: saves 5 Employee objects as 5 new rows in the "employees" table.
+        employeeRepository.saveAll(validEmployees);
+
+        // Return a message showing exactly how many rows were saved.
+        // Example: "5 row(s) uploaded successfully"
+        return validEmployees.size() + " row(s) uploaded successfully";
+    }
+
+    // ---------------------------------------------------------
+    // Checks the file itself BEFORE we even try to read its contents.
+    // ---------------------------------------------------------
+    private void validateFile(MultipartFile file) {
+
+        if (file == null || file.isEmpty()) {
+            // Example: user clicked "upload" without choosing a file.
+            throw new RuntimeException("Please select an Excel file.");
+        }
+
+        String fileName = file.getOriginalFilename();
+        // Example: fileName = "employees.xlsx"
+
+        if (fileName == null ||
+                !(fileName.endsWith(".xlsx") || fileName.endsWith(".xls"))) {
+            // Example: user tried to upload "employees.pdf" -> rejected.
+            throw new RuntimeException("Only Excel files are allowed.");
+        }
+
+        long maxSize = 5 * 1024 * 1024;
+        // 5 * 1024 * 1024 bytes = 5 MB. This is just basic math to express "5 MB" in bytes.
+
+        if (file.getSize() > maxSize) {
+            // Example: user tries to upload a 20 MB file -> rejected.
+            throw new RuntimeException("Maximum file size is 5 MB.");
+        }
+    }
+
+    // ---------------------------------------------------------
+    // Validates ONE row's data and returns a list of error messages (empty list = all good).
+    // ---------------------------------------------------------
+    private List<String> validateRow(String name,
+                                     Integer age,
+                                     String mobile,
+                                     String email,
+                                     String gender,
+                                     String city,
+                                     Double salary,
+                                      int rowNumber) {
+
+        List<String> errors = new ArrayList<>();
+        // Collects every problem found in THIS row only.
+
+        // ---- Name checks ----
+        if (name == null || name.trim().isEmpty()) {
+            // Example: cell is blank -> "Row 3 : Name is required"
+            errors.add("Row " + rowNumber + " : Name is required");
+        } else if (name.trim().length() < 3) {
+            // Example: name = "Al" (2 letters) -> too short
+            errors.add("Row " + rowNumber + " : Name must contain at least 3 characters");
+        }
+
+        // ---- Age checks ----
+        if (age == null) {
+            errors.add("Row " + rowNumber + " : Age is required");
+        } else if (age < 18 || age > 60) {
+            // Example: age = 15 or age = 70 -> rejected, must be 18-60
+            errors.add("Row " + rowNumber + " : Age must be between 18 and 60");
+        }
+
+        // ---- Mobile checks ----
+        if (mobile == null || mobile.trim().isEmpty()) {
+            errors.add("Row " + rowNumber + " : Mobile is required");
+        } else if (!mobile.matches("\\d{10}")) {
+            // \\d{10} means "exactly 10 digits, nothing else".
+            // Example: "98765" (too short) or "98765abcde" (has letters) -> rejected.
+            errors.add("Row " + rowNumber + " : Mobile must contain exactly 10 digits");
+        } else if (employeeRepository.existsByMobile(mobile)) {
+            // Checks the DATABASE (not just the Excel file) for a duplicate mobile number.
+            // Example: this mobile was already saved from a previous upload -> rejected.
+            errors.add("Row " + rowNumber + " : Mobile already exists");
+        }
+
+        // ---- Email checks ----
+        if (email == null || email.trim().isEmpty()) {
+            errors.add("Row " + rowNumber + " : Email is required");
+        } else if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+            // Basic pattern check: something@something
+            // Example: "john.com" (no @) -> rejected. "john@x.com" -> passes.
+            errors.add("Row " + rowNumber + " : Invalid email address");
+        } else if (employeeRepository.existsByEmail(email)) {
+            // Checks the DATABASE for a duplicate email.
+            errors.add("Row " + rowNumber + " : Email already exists");
+        }
+
+        // ---- Gender checks ----
+        if (gender == null ||
+                !(gender.equalsIgnoreCase("Male")
+                        || gender.equalsIgnoreCase("Female"))) {
+            // equalsIgnoreCase means "Male", "male", "MALE" are all treated the same.
+            // Example: gender = "Other" -> rejected, only Male/Female allowed.
+            errors.add("Row " + rowNumber + " : Gender must be Male or Female");
+        }
+
+        // ---- City checks ----
+        if (city == null || city.trim().isEmpty()) {
+            // Example: city cell is blank -> rejected.
+            errors.add("Row " + rowNumber + " : City is required");
+        }
+
+        // ---- Salary checks ----
+        if (salary == null) {
+            errors.add("Row " + rowNumber + " : Salary is required");
+        } else if (salary <= 0) {
+            // Example: salary = 0 or salary = -500 -> rejected, must be positive.
+            errors.add("Row " + rowNumber + " : Salary must be greater than 0");
+        }
+
+        return errors;
+        // Example: if everything passed, this returns an empty list [].
+    }
+
+    // ---------------------------------------------------------
+    // CELL HELPERS
+    // Excel cells can secretly be TEXT or NUMBER type even if they look the same to a human.
+    // These helper methods safely read a cell no matter which type it actually is.
+    // ---------------------------------------------------------
+
+    private String getString(Row row, int col) {
+        Cell cell = row.getCell(col);
+        if (cell == null) return null;
+        // Example: if the cell is totally empty, there's nothing to read -> return null.
+
+        if (cell.getCellType() == CellType.NUMERIC) {
+            // Example: Mobile number "9876543210" was typed as a NUMBER in Excel,
+            // not as text. We convert it to a whole number string, avoiding
+            // scientific notation or decimals like "9876543210.0".
+            return String.valueOf((long) cell.getNumericCellValue());
+        }
+
+        cell.setCellType(CellType.STRING);
+        // Forces the cell to be treated as text so we can safely read it as a String.
+        String v = cell.getStringCellValue();
+        return v == null ? null : v.trim();
+        // .trim() removes accidental spaces, e.g. " John " becomes "John".
+    }
+
+    private Integer getInteger(Row row, int col) {
+        Cell cell = row.getCell(col);
+        if (cell == null) return null;
+
+        try {
+            if (cell.getCellType() == CellType.NUMERIC) {
+                // Example: Age cell = 25.0 (Excel numbers are stored as decimals internally)
+                // -> convert to whole number 25.
+                return (int) cell.getNumericCellValue();
+            }
+            // Example: Age cell was typed as text "25" -> convert text to a number.
+            return Integer.parseInt(cell.getStringCellValue().trim());
+        } catch (Exception e) {
+            // Example: cell contains "twenty-five" (not a real number) -> can't convert, return null.
+            return null;
+        }
+    }
+
+    private Double getDouble(Row row, int col) {
+        Cell cell = row.getCell(col);
+        if (cell == null) return null;
+
+        try {
+            if (cell.getCellType() == CellType.NUMERIC) {
+                // Example: Salary cell = 45000.50 -> read directly as a decimal number.
+                return cell.getNumericCellValue();
+            }
+            // Example: Salary cell was typed as text "45000.50" -> convert text to decimal.
+            return Double.parseDouble(cell.getStringCellValue().trim());
+        } catch (Exception e) {
+            // Example: cell contains garbage text -> can't convert, return null.
+            return null;
+        }
+    }
+}

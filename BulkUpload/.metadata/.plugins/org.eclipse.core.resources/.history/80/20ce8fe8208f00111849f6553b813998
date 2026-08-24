@@ -1,0 +1,108 @@
+package com.bulk.BulkUpload.Service.Imp;
+
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.bulk.BulkUpload.Service.ExcelUploadService;
+
+@Service
+public class ExcelUploadServiceImpl implements ExcelUploadService {
+
+    public String uploadExcel(MultipartFile file) {
+
+        validateFile(file);
+    
+        
+        
+
+        return "Excel uploaded successfully";
+    }
+
+    private void validateFile(MultipartFile file) {
+
+        if (file == null || file.isEmpty()) {
+            throw new RuntimeException("Please select an Excel file.");
+        }
+
+        String fileName = file.getOriginalFilename();
+
+        if (fileName == null ||
+                !(fileName.endsWith(".xlsx") || fileName.endsWith(".xls"))) {
+
+            throw new RuntimeException("Only Excel files are allowed.");
+        }
+
+        long maxSize = 5 * 1024 * 1024;
+
+        if (file.getSize() > maxSize) {
+            throw new RuntimeException("Maximum file size is 5 MB.");
+        }
+    }
+
+  
+    private List<String> validateRow(String name,
+                                     Integer age,
+                                     String mobile,
+                                     String email,
+                                     String gender,
+                                     String city,
+                                     Double salary,
+                                      int rowNumber) {
+
+        List<String> errors = new ArrayList<>();
+
+        
+        if (name == null || name.trim().isEmpty()) {
+            errors.add("Row " + rowNumber + " : Name is required");
+        } else if (name.trim().length() < 3) {
+            errors.add("Row " + rowNumber + " : Name must contain at least 3 characters");
+        }
+
+    
+        if (age == null) {
+            errors.add("Row " + rowNumber + " : Age is required");
+        } else if (age < 18 || age > 60) {
+            errors.add("Row " + rowNumber + " : Age must be between 18 and 60");
+        }
+
+       
+        if (mobile == null || mobile.trim().isEmpty()) {
+            errors.add("Row " + rowNumber + " : Mobile is required");
+        } else if (!mobile.matches("\\d{10}")) {
+            errors.add("Row " + rowNumber + " : Mobile must contain exactly 10 digits");
+        }
+
+       
+        if (email == null || email.trim().isEmpty()) {
+            errors.add("Row " + rowNumber + " : Email is required");
+        } else if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+            errors.add("Row " + rowNumber + " : Invalid email address");
+        }
+
+      
+        if (gender == null ||
+                !(gender.equalsIgnoreCase("Male")
+                        || gender.equalsIgnoreCase("Female"))) {
+
+            errors.add("Row " + rowNumber + " : Gender must be Male or Female");
+        }
+
+      
+        if (city == null || city.trim().isEmpty()) {
+            errors.add("Row " + rowNumber + " : City is required");
+        }
+
+       
+        if (salary == null) {
+            errors.add("Row " + rowNumber + " : Salary is required");
+        } else if (salary <= 0) {
+            errors.add("Row " + rowNumber + " : Salary must be greater than 0");
+        }
+
+        return errors;
+    }
+}

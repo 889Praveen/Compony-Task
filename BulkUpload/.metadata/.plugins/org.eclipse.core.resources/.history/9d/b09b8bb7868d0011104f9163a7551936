@@ -1,0 +1,19 @@
+package com.bulk.BulkUpload.RestController;
+
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/excel")
+public class ExcelUploadRestController{
+	
+	@PostMapping("/upload")
+	public void uploadExcel(@RequestBody byte[] fileBytes)
+	{
+		System.out.println("File Size : " + fileBytes.length);
+	
+	}
+	
+}

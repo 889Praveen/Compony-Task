@@ -1,0 +1,522 @@
+
+let excelValid = false;
+
+
+// Excel choose event
+$(document).on("change", ".excelFileBulk", function () {
+
+
+    let file = this.files[0];
+
+
+    if (!file) {
+        return;
+    }
+
+
+    validateExcel(file);
+
+
+});
+
+
+
+
+// Validate Excel
+
+function validateExcel(file) {
+
+
+    let reader = new FileReader();
+
+
+    reader.onload = function (e) {
+
+
+        let data = new Uint8Array(e.target.result);
+
+
+        let workbook = XLSX.read(data, {
+            type: "array"
+        });
+
+
+        let sheetName = workbook.SheetNames[0];
+
+
+        let sheet = workbook.Sheets[sheetName];
+
+
+        let rows = XLSX.utils.sheet_to_json(sheet);
+
+
+
+        let errors = [];
+
+
+
+        rows.forEach(function (row, index) {
+
+
+            let rowNumber = index + 2;
+
+
+
+            // Name validation
+
+            if (!row.Name || row.Name.toString().trim() === "") {
+
+
+                errors.push({
+
+                    row: rowNumber,
+                    cell: "A" + rowNumber,
+                    message: "Name is required"
+
+                });
+
+            }
+
+
+
+            else if (row.Name.length < 3) {
+
+
+                errors.push({
+
+                    row: rowNumber,
+                    cell: "A" + rowNumber,
+                    message: "Name minimum 3 characters"
+
+                });
+
+            }
+
+
+
+
+
+            // Age validation
+
+            if (!row.Age) {
+
+
+                errors.push({
+
+                    row: rowNumber,
+                    cell: "B" + rowNumber,
+                    message: "Age is required"
+
+                });
+
+
+            }
+            else if (row.Age < 18 || row.Age > 60) {
+
+
+                errors.push({
+
+                    row: rowNumber,
+                    cell: "B" + rowNumber,
+                    message: "Age must be between 18-60"
+
+                });
+
+            }
+
+
+
+
+
+            // Mobile validation
+
+            let mobile = String(row.Mobile || "");
+
+
+            if (!mobile) {
+
+
+                errors.push({
+
+                    row: rowNumber,
+                    cell: "C" + rowNumber,
+                    message: "Mobile is required"
+
+                });
+
+
+            }
+            else if (!/^[0-9]{10}$/.test(mobile)) {
+
+
+                errors.push({
+
+                    row: rowNumber,
+                    cell: "C" + rowNumber,
+                    message: "Mobile must be 10 digits"
+
+                });
+
+            }
+
+
+
+
+
+
+            // Email validation
+
+
+            let email = row.Email;
+
+
+            if (!email) {
+
+
+                errors.push({
+
+                    row: rowNumber,
+                    cell: "D" + rowNumber,
+                    message: "Email is required"
+
+                });
+
+
+            }
+            else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+
+
+                errors.push({
+
+                    row: rowNumber,
+                    cell: "D" + rowNumber,
+                    message: "Invalid email format"
+
+                });
+
+            }
+
+
+
+
+
+
+            // Gender validation
+
+
+            if(row.Gender !== "Male" && row.Gender !== "Female"){
+
+
+                errors.push({
+
+                    row: rowNumber,
+                    cell:"E"+rowNumber,
+                    message:"Gender must be Male/Female"
+
+                });
+
+
+            }
+
+
+
+
+
+
+            // City validation
+
+
+            if(!row.City || row.City.trim()===""){
+
+
+                errors.push({
+
+                    row:rowNumber,
+                    cell:"F"+rowNumber,
+                    message:"City is required"
+
+                });
+
+
+            }
+
+
+
+
+
+
+            // Salary validation
+
+
+            if(!row.Salary || row.Salary <= 0){
+
+
+                errors.push({
+
+                    row:rowNumber,
+                    cell:"G"+rowNumber,
+                    message:"Salary must be greater than zero"
+
+                });
+
+
+            }
+
+
+
+        });
+
+
+
+
+        if(errors.length > 0){
+
+
+            excelValid = false;
+
+
+            $(".uploadButton").prop("disabled", true);
+
+
+
+            showErrors(errors);
+
+
+
+            toastr.error(
+                errors.length + " validation errors found"
+            );
+
+
+        }
+        else{
+
+
+            excelValid = true;
+
+
+            $(".uploadButton").prop("disabled", false);
+
+
+
+            $("#errorBody").html("");
+
+            $("#errorCard").hide();
+
+
+
+            toastr.success(
+                "Excel validation successful"
+            );
+
+
+        }
+
+
+
+    };
+
+
+
+    reader.readAsArrayBuffer(file);
+
+
+}
+
+
+
+
+
+
+
+// Show errors in current page table
+
+function showErrors(errors){
+
+
+    $("#errorBody").html("");
+
+
+
+    errors.forEach(function(error){
+
+
+        let html = `
+
+            <tr>
+
+                <td>${error.row}</td>
+
+                <td>${error.cell}</td>
+
+                <td>${error.message}</td>
+
+            </tr>
+
+        `;
+
+
+        $("#errorBody").append(html);
+
+
+    });
+
+
+
+    $("#errorCard").show();
+
+
+}
+
+
+
+
+
+
+
+// Upload button
+
+$(document).on("click",".uploadButton",function(){
+
+
+    if(!excelValid){
+
+
+        toastr.error(
+            "Fix Excel errors before upload"
+        );
+
+
+        return;
+
+    }
+
+
+
+    let file = $(".excelFileBulk")[0].files[0];
+
+
+
+    let formData = new FormData();
+
+
+    formData.append(
+        "file",
+        file
+    );
+
+
+
+    $.ajax({
+
+
+        url:"/excel/upload",
+
+        type:"POST",
+
+        data:formData,
+
+
+        processData:false,
+
+        contentType:false,
+
+
+
+        success:function(response){
+
+
+            toastr.success(
+                "Excel uploaded successfully"
+            );
+
+
+        },
+
+
+        error:function(){
+
+
+            toastr.error(
+                "Upload failed"
+            );
+
+
+        }
+
+
+    });
+
+
+
+});
+
+
+
+
+
+
+
+// Remove button
+
+$(document).on("click",".uploadFileRemove",function(){
+
+
+    $(".excelFileBulk").val("");
+
+
+    $("#errorBody").html("");
+
+    $("#errorCard").hide();
+
+
+    $(".uploadButton").prop(
+        "disabled",
+        false
+    );
+
+
+});
+
+
+
+
+
+
+
+/*
+$(document).on('click', '.uploadButton', function(){
+
+	let fileInput = $(".excelFileBulk")[0];
+
+	        if (!fileInput.files || fileInput.files.length === 0) {
+	            toastr.error("Please select an Excel file.");
+	            return;
+	        }
+
+			let file = fileInput.files[0];
+			let formData = new FormData();
+
+			formData.append("file", file);
+
+			$.ajax({
+			    url: "/excel/upload",
+			    type: "POST",
+			    data: formData,
+			    processData:false,
+			    contentType:false,
+				success: function(response) {
+				          toastr.success("Upload success");
+				      },
+
+				      error: function(error) {
+				          toastr.error("Upload failed");
+				          console.log(error);
+				      }
+			});
+			
+})
+
+$(document).on('click','.uploadFileRemove', function(){
+	$(".excelFileBulk").val("");
+})*/

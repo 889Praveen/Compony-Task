@@ -1,0 +1,2 @@
+spring.application.name=BulkUpload
+server.port=2344
